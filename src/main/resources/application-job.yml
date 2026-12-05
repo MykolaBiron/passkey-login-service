@@ -1,0 +1,4 @@
+# Run-once mode for Cloud Run Jobs: no web server, run the daily jobs, exit.
+spring:
+  main:
+    web-application-type: none
