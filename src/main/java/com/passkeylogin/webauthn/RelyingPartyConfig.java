@@ -23,7 +23,8 @@ class RelyingPartyConfig {
                 // We never request device attestation: it would identify the authenticator model.
                 .attestationConveyancePreference(AttestationConveyancePreference.NONE)
                 .allowUntrustedAttestation(true)
-                .validateSignatureCounter(true)
+                // Enforced in AuthenticationService so a clone attempt is recorded as its own outcome.
+                .validateSignatureCounter(false)
                 .build();
     }
 }
