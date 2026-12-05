@@ -2,7 +2,7 @@ spring:
   application:
     name: passkey-login-service
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/passkey}
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/passkey}
     username: ${DB_USER:passkey}
     password: ${DB_PASSWORD:passkey}
   jpa:
