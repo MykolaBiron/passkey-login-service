@@ -1,0 +1,4 @@
+# Local development: also accept the Vite dev server (npm run dev) as a WebAuthn origin.
+app:
+  webauthn:
+    origins: http://localhost:8080,http://localhost:5173
