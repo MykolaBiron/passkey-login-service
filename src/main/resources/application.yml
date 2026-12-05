@@ -24,6 +24,13 @@ server:
     session:
       timeout: 30m
 
+logging:
+  structured:
+    format:
+      console: ecs
+    json:
+      customizer: com.passkeylogin.observability.PiiScrubbingLogCustomizer
+
 management:
   endpoints:
     web:
