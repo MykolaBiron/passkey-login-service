@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from './api'
-import { Home } from './pages/Home'
+import { Account } from './pages/Account'
 import { Welcome } from './pages/Welcome'
 
 type SessionState = 'loading' | 'signedOut' | 'signedIn'
@@ -17,6 +17,8 @@ export default function App() {
     void refresh()
   }, [refresh])
 
+  const signedOut = useCallback(() => void refresh(), [refresh])
+
   return (
     <main>
       <header>
@@ -25,7 +27,7 @@ export default function App() {
       </header>
       {state === 'loading' && <p className="muted">Loading…</p>}
       {state === 'signedOut' && <Welcome onSignedIn={() => void refresh()} />}
-      {state === 'signedIn' && <Home onSignedOut={() => void refresh()} />}
+      {state === 'signedIn' && <Account onSignedOut={signedOut} />}
     </main>
   )
 }

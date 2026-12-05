@@ -121,3 +121,43 @@ button:disabled {
   flex-wrap: wrap;
   align-items: center;
 }
+
+.passkeys {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 16px;
+}
+
+.passkeys li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.passkeys li:last-child {
+  border-bottom: none;
+}
+
+.passkeys form input {
+  width: auto;
+  flex: 1;
+}
+
+.row input {
+  width: auto;
+  flex: 1;
+  min-width: 180px;
+}
+
+.tag {
+  font-size: 0.75rem;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
