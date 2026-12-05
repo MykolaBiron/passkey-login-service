@@ -45,3 +45,7 @@ app:
     rp-id: ${RP_ID:localhost}
     rp-name: Passkey Login
     origins: ${RP_ORIGINS:http://localhost:8080}
+---
+spring:
+  autoconfigure:
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
