@@ -23,12 +23,6 @@ server:
   servlet:
     session:
       timeout: 30m
-      cookie:
-        name: __Host-SID
-        http-only: true
-        secure: true
-        same-site: strict
-        path: /
 
 management:
   endpoints:

@@ -38,7 +38,7 @@ class SecurityConfig {
                         .logoutUrl("/api/auth/logout")
                         .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT))
                         .invalidateHttpSession(true)
-                        .deleteCookies("__Host-SID"));
+                        .deleteCookies(SessionCookieConfig.COOKIE_NAME));
         return http.build();
     }
 }
