@@ -40,6 +40,7 @@ app:
     rp-name: Passkey Login
     origins: ${RP_ORIGINS:http://localhost:8080}
   privacy:
+    login-event-retention: 30d
     # 32 random bytes, base64. Required; there is deliberately no default outside dev/test.
     email-key: ${EMAIL_ENC_KEY}
 ---
