@@ -2,3 +2,6 @@
 app:
   webauthn:
     origins: http://localhost:8080,http://localhost:5173
+  privacy:
+    # Development-only key. Never use it anywhere else.
+    email-key: ZGV2LW9ubHktZW1haWwta2V5LWRvLW5vdC11c2UtISE=

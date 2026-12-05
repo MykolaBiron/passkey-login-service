@@ -18,7 +18,12 @@ class CeremonyStore {
     static final String REGISTRATION = "webauthn.registration";
     static final String AUTHENTICATION = "webauthn.authentication";
 
-    record Pending(String requestJson, long expiresAtMillis, UUID existingUserId) implements Serializable {
+    /** What the ceremony is for; registration needs to know which account the passkey belongs to. */
+    record Context(UUID userId, boolean newAccount, byte[] emailEncrypted) implements Serializable {
+        static final Context NONE = new Context(null, false, null);
+    }
+
+    record Pending(String requestJson, long expiresAtMillis, Context context) implements Serializable {
     }
 
     private final Clock clock;
@@ -29,9 +34,9 @@ class CeremonyStore {
         this.props = props;
     }
 
-    void put(HttpSession session, String key, String requestJson, UUID existingUserId) {
+    void put(HttpSession session, String key, String requestJson, Context context) {
         long expiresAt = clock.millis() + props.ceremonyTimeout().toMillis();
-        session.setAttribute(key, new Pending(requestJson, expiresAt, existingUserId));
+        session.setAttribute(key, new Pending(requestJson, expiresAt, context));
     }
 
     Pending take(HttpSession session, String key) {

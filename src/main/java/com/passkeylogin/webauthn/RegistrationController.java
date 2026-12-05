@@ -5,6 +5,7 @@ import com.passkeylogin.security.SessionAuthenticator;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -21,7 +22,7 @@ import java.util.UUID;
 @RequestMapping("/api/webauthn/register")
 class RegistrationController {
 
-    record OptionsRequest(@NotBlank @Size(max = 64) String accountLabel) {
+    record OptionsRequest(@NotBlank @Size(max = 64) String accountLabel, @Email @Size(max = 254) String email) {
     }
 
     record VerifyRequest(@NotNull JsonNode credential, @Size(max = 64) String nickname) {
@@ -41,7 +42,7 @@ class RegistrationController {
     @PostMapping(path = "/options", produces = MediaType.APPLICATION_JSON_VALUE)
     String options(@Valid @RequestBody OptionsRequest body, HttpServletRequest request) {
         UUID existingUser = CurrentUser.id().orElse(null);
-        return registration.start(request.getSession(true), body.accountLabel(), existingUser);
+        return registration.start(request.getSession(true), body.accountLabel(), body.email(), existingUser);
     }
 
     @PostMapping("/verify")

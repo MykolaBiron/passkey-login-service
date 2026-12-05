@@ -2,6 +2,7 @@ package com.passkeylogin.webauthn;
 
 import com.passkeylogin.account.AppUser;
 import com.passkeylogin.account.AppUserRepository;
+import com.passkeylogin.privacy.EmailCrypto;
 import com.yubico.webauthn.FinishRegistrationOptions;
 import com.yubico.webauthn.RegistrationResult;
 import com.yubico.webauthn.RelyingParty;
@@ -39,27 +40,31 @@ public class RegistrationService {
     private final AppUserRepository users;
     private final PasskeyCredentialRepository credentials;
     private final WebAuthnProperties props;
+    private final EmailCrypto emailCrypto;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
     RegistrationService(RelyingParty relyingParty, CeremonyStore ceremonies,
                         JpaCredentialRepository credentialRepository, AppUserRepository users,
-                        PasskeyCredentialRepository credentials, WebAuthnProperties props, Clock clock) {
+                        PasskeyCredentialRepository credentials, WebAuthnProperties props,
+                        EmailCrypto emailCrypto, Clock clock) {
         this.relyingParty = relyingParty;
         this.ceremonies = ceremonies;
         this.credentialRepository = credentialRepository;
         this.users = users;
         this.credentials = credentials;
         this.props = props;
+        this.emailCrypto = emailCrypto;
         this.clock = clock;
     }
 
     /**
      * Starts registration for a new account ({@code existingUserId == null}) or a new passkey on an
      * existing account. {@code accountLabel} is only sent to the authenticator so the user can recognise
-     * the passkey in their password manager; it is never stored.
+     * the passkey in their password manager; it is never stored. {@code email} is optional and only
+     * used for new accounts; it is encrypted before it is even held in the session.
      */
-    public String start(HttpSession session, String accountLabel, UUID existingUserId) {
+    public String start(HttpSession session, String accountLabel, String email, UUID existingUserId) {
         ByteArray userHandle = existingUserId == null
                 ? newUserHandle()
                 : credentialRepository.getUserHandleForUsername(existingUserId.toString())
@@ -85,7 +90,17 @@ public class RegistrationService {
         }
 
         try {
-            ceremonies.put(session, CeremonyStore.REGISTRATION, options.toJson(), existingUserId);
+            CeremonyStore.Context context;
+            if (existingUserId == null) {
+                UUID newUserId = UUID.randomUUID();
+                byte[] emailEncrypted = email == null || email.isBlank()
+                        ? null
+                        : emailCrypto.encrypt(email.strip(), newUserId);
+                context = new CeremonyStore.Context(newUserId, true, emailEncrypted);
+            } else {
+                context = new CeremonyStore.Context(existingUserId, false, null);
+            }
+            ceremonies.put(session, CeremonyStore.REGISTRATION, options.toJson(), context);
             return options.toCredentialsCreateJson();
         } catch (IOException e) {
             throw new IllegalStateException("could not serialise registration options", e);
@@ -105,10 +120,13 @@ public class RegistrationService {
                     .response(response)
                     .build());
 
-            boolean newAccount = pending.existingUserId() == null;
-            UUID userId = newAccount
-                    ? users.save(new AppUser(UUID.randomUUID(), request.getUser().getId().getBytes(), clock.instant())).getId()
-                    : pending.existingUserId();
+            CeremonyStore.Context context = pending.context();
+            UUID userId = context.userId();
+            if (context.newAccount()) {
+                AppUser user = new AppUser(userId, request.getUser().getId().getBytes(), clock.instant());
+                user.setEmailEncrypted(context.emailEncrypted());
+                users.save(user);
+            }
 
             PasskeyCredential credential = credentials.save(new PasskeyCredential(
                     UUID.randomUUID(),
@@ -123,7 +141,7 @@ public class RegistrationService {
                     PasskeyNames.nicknameOrDefault(nickname, result.getAaguid()),
                     clock.instant()));
 
-            return new Registered(userId, credential.getId(), newAccount);
+            return new Registered(userId, credential.getId(), context.newAccount());
         } catch (RegistrationFailedException e) {
             throw new CeremonyException("verification_failed", e);
         } catch (IOException e) {

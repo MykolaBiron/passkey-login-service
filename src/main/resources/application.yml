@@ -39,6 +39,9 @@ app:
     rp-id: ${RP_ID:localhost}
     rp-name: Passkey Login
     origins: ${RP_ORIGINS:http://localhost:8080}
+  privacy:
+    # 32 random bytes, base64. Required; there is deliberately no default outside dev/test.
+    email-key: ${EMAIL_ENC_KEY}
 ---
 spring:
   autoconfigure:

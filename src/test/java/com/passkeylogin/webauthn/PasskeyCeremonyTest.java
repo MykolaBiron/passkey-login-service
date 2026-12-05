@@ -29,6 +29,19 @@ class PasskeyCeremonyTest extends IntegrationTest {
     }
 
     @Test
+    void optionalEmailIsStoredEncrypted() {
+        ApiClient browser = newBrowser();
+        ApiClient.Response options = browser.post("/api/webauthn/register/options",
+                Map.of("accountLabel", "Test account", "email", "ada@example.com"));
+        browser.post("/api/webauthn/register/verify",
+                Map.of("credential", syncedPasskey().create(options.json().path("publicKey"))));
+
+        byte[] stored = jdbc.queryForObject("SELECT email_enc FROM app_user", byte[].class);
+        assertThat(stored).isNotNull();
+        assertThat(new String(stored, java.nio.charset.StandardCharsets.ISO_8859_1)).doesNotContain("ada@example.com");
+    }
+
+    @Test
     void usernamelessLoginAfterLogout() {
         ApiClient browser = newBrowser();
         SoftwareAuthenticator passkey = syncedPasskey();

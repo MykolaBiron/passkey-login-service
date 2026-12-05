@@ -53,7 +53,7 @@ public class AuthenticationService {
                 .timeout(props.ceremonyTimeout().toMillis())
                 .build());
         try {
-            ceremonies.put(session, CeremonyStore.AUTHENTICATION, request.toJson(), null);
+            ceremonies.put(session, CeremonyStore.AUTHENTICATION, request.toJson(), CeremonyStore.Context.NONE);
             return request.toCredentialsGetJson();
         } catch (IOException e) {
             throw new IllegalStateException("could not serialise assertion request", e);

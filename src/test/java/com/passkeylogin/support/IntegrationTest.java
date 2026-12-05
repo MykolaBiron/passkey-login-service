@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
@@ -17,6 +18,7 @@ import java.time.Instant;
 /** Full application against a real Postgres (Testcontainers), driven through MockMvc. */
 @SpringBootTest
 @AutoConfigureMockMvc
+@ActiveProfiles("test")
 @Import({TestcontainersConfiguration.class, IntegrationTest.TestClockConfig.class})
 public abstract class IntegrationTest {
 
