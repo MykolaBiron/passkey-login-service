@@ -19,7 +19,9 @@ spring:
       enabled: false
 
 server:
-  forward-headers-strategy: framework
+  # Tomcat's RemoteIpValve reads X-Forwarded-For right to left and stops at the first
+  # untrusted hop, so a client cannot spoof its address by prepending entries.
+  forward-headers-strategy: native
   servlet:
     session:
       timeout: 30m
@@ -46,6 +48,10 @@ app:
     rp-id: ${RP_ID:localhost}
     rp-name: Passkey Login
     origins: ${RP_ORIGINS:http://localhost:8080}
+  rate-limit:
+    ceremony-per-minute: 30
+    export-per-hour: 10
+    api-per-minute: 300
   privacy:
     login-event-retention: 30d
     # 32 random bytes, base64. Required; there is deliberately no default outside dev/test.

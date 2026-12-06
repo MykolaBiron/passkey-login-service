@@ -1,3 +1,8 @@
 app:
   privacy:
     email-key: dGVzdC1vbmx5LWVtYWlsLWtleS0zMi1ieXRlcyEhISE=
+  # Tests share one client address; RateLimitTest uses its own low limits.
+  rate-limit:
+    ceremony-per-minute: 100000
+    export-per-hour: 100000
+    api-per-minute: 100000

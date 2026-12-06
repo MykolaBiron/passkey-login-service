@@ -36,6 +36,7 @@ public final class ApiClient {
     private final MockMvc mvc;
     private final Map<String, String> cookies = new LinkedHashMap<>();
     private boolean sendCsrfHeader = true;
+    private String remoteAddr = "127.0.0.1";
 
     public ApiClient(MockMvc mvc) {
         this.mvc = mvc;
@@ -43,6 +44,11 @@ public final class ApiClient {
 
     public ApiClient withoutCsrfHeader() {
         this.sendCsrfHeader = false;
+        return this;
+    }
+
+    public ApiClient fromAddress(String remoteAddr) {
+        this.remoteAddr = remoteAddr;
         return this;
     }
 
@@ -68,7 +74,12 @@ public final class ApiClient {
 
     public Response send(HttpMethod method, String path, Object body) {
         try {
-            MockHttpServletRequestBuilder builder = request(method, path).secure(true);
+            String address = remoteAddr;
+            MockHttpServletRequestBuilder builder = request(method, path).secure(true)
+                    .with(r -> {
+                        r.setRemoteAddr(address);
+                        return r;
+                    });
             if (body != null) {
                 builder.contentType(MediaType.APPLICATION_JSON)
                         .content(body instanceof String s ? s : JSON.writeValueAsString(body));
