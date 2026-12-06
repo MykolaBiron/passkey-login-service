@@ -1,4 +1,20 @@
 services:
+  app:
+    build: .
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/passkey
+      DB_USER: passkey
+      DB_PASSWORD: passkey
+      RP_ID: localhost
+      RP_ORIGINS: http://localhost:8080
+      # Local demo key only. Real deployments read it from Secret Manager.
+      EMAIL_ENC_KEY: bG9jYWwtZGVtby1rZXktbm90LWZvci1wcm9kLXVzZSE=
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   postgres:
     image: postgres:17-alpine
     environment:
