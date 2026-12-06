@@ -21,7 +21,8 @@ RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q -DskipTests package \
 
 # 3. Runtime: JRE only, non-root, layers ordered from least to most frequently changed.
 FROM eclipse-temurin:25-jre-alpine
-RUN addgroup -S app && adduser -S -G app -u 10001 app
+# Pick up OS security fixes published after the base image was built (Trivy gates on these).
+RUN apk upgrade --no-cache     && addgroup -S app && adduser -S -G app -u 10001 app
 WORKDIR /app
 COPY --from=backend /extracted/dependencies/ ./
 COPY --from=backend /extracted/spring-boot-loader/ ./
