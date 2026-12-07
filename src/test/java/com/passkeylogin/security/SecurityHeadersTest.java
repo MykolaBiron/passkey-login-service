@@ -25,10 +25,10 @@ class SecurityHeadersTest extends IntegrationTest {
     }
 
     @Test
-    void metricsAndInternalsAreNotPublic() throws Exception {
+    void metricsAreNotServedOnThePublicPort() throws Exception {
         assertThat(mvc.perform(get("/actuator/prometheus").secure(true)).andReturn().getResponse().getStatus())
-                .isEqualTo(401);
-        assertThat(mvc.perform(get("/actuator/health").secure(true)).andReturn().getResponse().getStatus())
+                .isNotEqualTo(200);
+        assertThat(mvc.perform(get("/readyz").secure(true)).andReturn().getResponse().getStatus())
                 .isEqualTo(200);
     }
 }

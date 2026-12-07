@@ -3,6 +3,7 @@ package com.passkeylogin.webauthn;
 import com.passkeylogin.account.LoginEvent;
 import com.passkeylogin.account.LoginEventRepository;
 import com.passkeylogin.account.Regions;
+import com.passkeylogin.observability.AuthMetrics;
 import com.yubico.webauthn.AssertionRequest;
 import com.yubico.webauthn.AssertionResult;
 import com.yubico.webauthn.FinishAssertionOptions;
@@ -34,15 +35,18 @@ public class AuthenticationService {
     private final PasskeyCredentialRepository credentials;
     private final LoginEventRepository loginEvents;
     private final WebAuthnProperties props;
+    private final AuthMetrics metrics;
     private final Clock clock;
 
     AuthenticationService(RelyingParty relyingParty, CeremonyStore ceremonies, PasskeyCredentialRepository credentials,
-                          LoginEventRepository loginEvents, WebAuthnProperties props, Clock clock) {
+                          LoginEventRepository loginEvents, WebAuthnProperties props, AuthMetrics metrics,
+                          Clock clock) {
         this.relyingParty = relyingParty;
         this.ceremonies = ceremonies;
         this.credentials = credentials;
         this.loginEvents = loginEvents;
         this.props = props;
+        this.metrics = metrics;
         this.clock = clock;
     }
 
@@ -63,6 +67,17 @@ public class AuthenticationService {
     /** Returns the authenticated user's id. Failed attempts are recorded without a user link. */
     @Transactional(noRollbackFor = CeremonyException.class)
     public UUID finish(HttpSession session, String credentialJson, String region) {
+        try {
+            UUID userId = verify(session, credentialJson, region);
+            metrics.login("success");
+            return userId;
+        } catch (CeremonyException e) {
+            metrics.login(e.code());
+            throw e;
+        }
+    }
+
+    private UUID verify(HttpSession session, String credentialJson, String region) {
         CeremonyStore.Pending pending = ceremonies.take(session, CeremonyStore.AUTHENTICATION);
         AssertionResult result;
         try {

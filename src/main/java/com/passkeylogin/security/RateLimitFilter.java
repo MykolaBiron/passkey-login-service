@@ -2,6 +2,7 @@ package com.passkeylogin.security;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import com.passkeylogin.observability.AuthMetrics;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.ConsumptionProbe;
@@ -37,14 +38,16 @@ public class RateLimitFilter extends OncePerRequestFilter {
     enum Group { CEREMONY, EXPORT, API }
 
     private final RateLimitProperties limits;
+    private final AuthMetrics metrics;
     private final Cache<String, Bucket> buckets = Caffeine.newBuilder()
             .maximumSize(100_000)
             .expireAfterAccess(1, TimeUnit.HOURS)
             .build();
     private final SecretKeySpec hmacKey;
 
-    public RateLimitFilter(RateLimitProperties limits) {
+    public RateLimitFilter(RateLimitProperties limits, AuthMetrics metrics) {
         this.limits = limits;
+        this.metrics = metrics;
         byte[] key = new byte[32];
         new SecureRandom().nextBytes(key);
         this.hmacKey = new SecretKeySpec(key, "HmacSHA256");
@@ -67,6 +70,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         }
         long retryAfter = Math.max(1, TimeUnit.NANOSECONDS.toSeconds(probe.getNanosToWaitForRefill()));
         log.info("rate limit exceeded: group={}", group);
+        metrics.rateLimited(group.name().toLowerCase());
         response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
         response.setHeader("Retry-After", Long.toString(retryAfter));
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);

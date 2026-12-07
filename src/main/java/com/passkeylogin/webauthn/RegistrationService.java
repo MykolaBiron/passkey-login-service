@@ -2,6 +2,7 @@ package com.passkeylogin.webauthn;
 
 import com.passkeylogin.account.AppUser;
 import com.passkeylogin.account.AppUserRepository;
+import com.passkeylogin.observability.AuthMetrics;
 import com.passkeylogin.privacy.EmailCrypto;
 import com.yubico.webauthn.FinishRegistrationOptions;
 import com.yubico.webauthn.RegistrationResult;
@@ -41,13 +42,14 @@ public class RegistrationService {
     private final PasskeyCredentialRepository credentials;
     private final WebAuthnProperties props;
     private final EmailCrypto emailCrypto;
+    private final AuthMetrics metrics;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
     RegistrationService(RelyingParty relyingParty, CeremonyStore ceremonies,
                         JpaCredentialRepository credentialRepository, AppUserRepository users,
                         PasskeyCredentialRepository credentials, WebAuthnProperties props,
-                        EmailCrypto emailCrypto, Clock clock) {
+                        EmailCrypto emailCrypto, AuthMetrics metrics, Clock clock) {
         this.relyingParty = relyingParty;
         this.ceremonies = ceremonies;
         this.credentialRepository = credentialRepository;
@@ -55,6 +57,7 @@ public class RegistrationService {
         this.credentials = credentials;
         this.props = props;
         this.emailCrypto = emailCrypto;
+        this.metrics = metrics;
         this.clock = clock;
     }
 
@@ -109,6 +112,17 @@ public class RegistrationService {
 
     @Transactional
     public Registered finish(HttpSession session, String credentialJson, String nickname) {
+        try {
+            Registered registered = verify(session, credentialJson, nickname);
+            metrics.registration(registered.newAccount() ? "new_account" : "added_passkey");
+            return registered;
+        } catch (CeremonyException e) {
+            metrics.registration(e.code());
+            throw e;
+        }
+    }
+
+    private Registered verify(HttpSession session, String credentialJson, String nickname) {
         CeremonyStore.Pending pending = ceremonies.take(session, CeremonyStore.REGISTRATION);
         try {
             PublicKeyCredentialCreationOptions request = PublicKeyCredentialCreationOptions.fromJson(pending.requestJson());

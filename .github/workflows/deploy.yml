@@ -84,7 +84,7 @@ jobs:
       - name: Smoke test
         run: |
           for i in $(seq 1 10); do
-            curl -fsS "${{ steps.deploy.outputs.url }}/actuator/health/readiness" && exit 0
+            curl -fsS "${{ steps.deploy.outputs.url }}/readyz" && exit 0
             sleep 6
           done
           exit 1

@@ -34,6 +34,8 @@ logging:
       customizer: com.passkeylogin.observability.PiiScrubbingLogCustomizer
 
 management:
+  server:
+    port: ${MANAGEMENT_PORT:9091}
   endpoints:
     web:
       exposure:
@@ -42,6 +44,20 @@ management:
     health:
       probes:
         enabled: true
+        # /livez and /readyz on the main port, for Cloud Run and the load balancer.
+        add-additional-paths: true
+      group:
+        readiness:
+          include: readinessState,db
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      # An exact 300 ms bucket so the latency SLI is a plain ratio of counters.
+      slo:
+        http.server.requests: 100ms,300ms,1s
+    tags:
+      application: passkey-login-service
 
 app:
   webauthn:
