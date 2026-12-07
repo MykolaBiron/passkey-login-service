@@ -9,12 +9,13 @@
 			refresh 5s
 		}
 		lb_policy round_robin
-		# A replica that refuses the connection is retried on another one, then
-		# marked unhealthy for a while (passive health checking).
+		# A replica that refuses the connection is retried on another one. Three failures
+		# within 10 s take it out of rotation for 10 s (passive health checking).
+		# max_fails 1 / 30 s turned every rolling restart into a 30 s total outage.
+		# A 503 does not eject a replica: all replicas share one database, so it would not help.
 		lb_try_duration 5s
 		lb_try_interval 250ms
-		fail_duration 30s
-		max_fails 1
-		unhealthy_status 502 503 504
+		fail_duration 10s
+		max_fails 3
 	}
 }
