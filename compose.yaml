@@ -15,8 +15,10 @@ services:
       RP_ORIGINS: http://localhost:8080
       # Local demo key only. Real deployments read it from Secret Manager.
       EMAIL_ENC_KEY: bG9jYWwtZGVtby1rZXktbm90LWZvci1wcm9kLXVzZSE=
-      # Raised only for the k6 load test (see load/README.md); defaults otherwise.
-      APP_RATELIMIT_CEREMONYPERMINUTE: ${CEREMONY_LIMIT_PER_MINUTE:-30}
+      # Raised only for the k6 load test, which sends everything from one address
+      # (see load/README.md). Unset, the production defaults apply.
+      APP_RATELIMIT_CEREMONYPERMINUTE: ${LOAD_TEST_RATE_LIMIT:-30}
+      APP_RATELIMIT_APIPERMINUTE: ${LOAD_TEST_RATE_LIMIT:-300}
     depends_on:
       postgres:
         condition: service_healthy
@@ -77,6 +79,23 @@ services:
       - ./ops/grafana/dashboards:/var/lib/grafana/dashboards:ro
     depends_on:
       - prometheus
+
+  k6:
+    image: grafana/k6:2.4.0
+    profiles: [load]
+    command: run /scripts/login.js
+    environment:
+      BASE_URL: http://caddy:8080
+      ORIGIN: http://localhost:8080
+      USERS: ${USERS:-50}
+      RATE: ${RATE:-20}
+      DURATION: ${DURATION:-5m}
+      RESULT_NAME: ${RESULT_NAME:-latest}
+    volumes:
+      - ./load/k6:/scripts:ro
+      - ./load/results:/results
+    depends_on:
+      - caddy
 
 volumes:
   pgdata:

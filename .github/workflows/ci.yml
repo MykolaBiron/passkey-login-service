@@ -63,3 +63,19 @@ jobs:
             prom/prometheus:v3.16.0 check config /etc/prometheus/prometheus.yml
           docker run --rm --entrypoint promtool -w /etc/prometheus/tests -v "$PWD/ops/prometheus:/etc/prometheus" \
             prom/prometheus:v3.16.0 test rules slo_test.yml
+
+  container-smoke:
+    # Real passkey sign-ins against the built image: catches packaging bugs unit tests cannot,
+    # such as a dependency missing from the jar.
+    runs-on: ubuntu-latest
+    needs: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Start the stack
+        run: LOAD_TEST_RATE_LIMIT=1000000 docker compose up -d --build --wait app caddy postgres
+      - name: Sign in through the container with k6
+        run: |
+          sleep 10
+          USERS=3 RATE=2 DURATION=20s RESULT_NAME=ci docker compose --profile load run --rm --no-deps k6
+      - if: failure()
+        run: docker compose logs app --tail 200
