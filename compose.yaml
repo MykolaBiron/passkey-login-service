@@ -1,6 +1,12 @@
+# Local production-like stack:
+#   http://localhost:8080   the service (Caddy load-balancing 2 app replicas)
+#   http://localhost:3000   Grafana SLO dashboard (anonymous read-only)
+#   http://localhost:9090   Prometheus      http://localhost:9093   Alertmanager
 services:
   app:
     build: .
+    deploy:
+      replicas: 2
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/passkey
       DB_USER: passkey
@@ -9,11 +15,20 @@ services:
       RP_ORIGINS: http://localhost:8080
       # Local demo key only. Real deployments read it from Secret Manager.
       EMAIL_ENC_KEY: bG9jYWwtZGVtby1rZXktbm90LWZvci1wcm9kLXVzZSE=
-    ports:
-      - "8080:8080"
+      # Raised only for the k6 load test (see load/README.md); defaults otherwise.
+      APP_RATELIMIT_CEREMONYPERMINUTE: ${CEREMONY_LIMIT_PER_MINUTE:-30}
     depends_on:
       postgres:
         condition: service_healthy
+
+  caddy:
+    image: caddy:2.11.9-alpine
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./ops/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - app
 
   postgres:
     image: postgres:17-alpine
@@ -22,7 +37,7 @@ services:
       POSTGRES_USER: passkey
       POSTGRES_PASSWORD: passkey
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -31,5 +46,38 @@ services:
       timeout: 3s
       retries: 10
 
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=35d
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./ops/prometheus:/etc/prometheus:ro
+      - prometheus:/prometheus
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    ports:
+      - "127.0.0.1:9093:9093"
+    volumes:
+      - ./ops/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/passkey-slo.json
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./ops/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./ops/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+
 volumes:
   pgdata:
+  prometheus:

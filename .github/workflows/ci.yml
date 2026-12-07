@@ -52,3 +52,14 @@ jobs:
           name: surefire-reports
           path: target/surefire-reports
           retention-days: 7
+
+  slo-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Validate Prometheus config and unit-test the SLO alerts
+        run: |
+          docker run --rm --entrypoint promtool -v "$PWD/ops/prometheus:/etc/prometheus" \
+            prom/prometheus:v3.16.0 check config /etc/prometheus/prometheus.yml
+          docker run --rm --entrypoint promtool -w /etc/prometheus/tests -v "$PWD/ops/prometheus:/etc/prometheus" \
+            prom/prometheus:v3.16.0 test rules slo_test.yml

@@ -1,0 +1,11 @@
+# Alerts are visible at http://localhost:9093. To get notified, add a receiver here,
+# e.g. a Slack or Discord webhook (slack_configs / webhook_configs).
+route:
+  receiver: default
+  group_by: [alertname, slo]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 1h
+
+receivers:
+  - name: default

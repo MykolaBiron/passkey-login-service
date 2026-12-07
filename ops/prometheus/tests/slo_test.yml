@@ -1,0 +1,56 @@
+# promtool test rules ops/prometheus/tests/slo_test.yml
+rule_files:
+  - ../rules/slo.yml
+
+evaluation_interval: 1m
+
+tests:
+  - name: sustained 9% errors pages within the fast-burn window
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{uri="/api/webauthn/login/verify",status="200"}'
+        values: '0+600x120'
+      - series: 'http_server_requests_seconds_count{uri="/api/webauthn/login/verify",status="503"}'
+        values: '0+60x120'
+    alert_rule_test:
+      - eval_time: 70m
+        alertname: PasskeyLoginAvailabilityFastBurn
+        exp_alerts:
+          - exp_labels:
+              severity: page
+              slo: login-availability
+            exp_annotations:
+              summary: "Sign-in availability error budget burning 14.4x too fast"
+              description: "Sign-in errors over the last 1h: 9.091% (budget 0.005)."
+              runbook: docs/slo.md#runbook
+
+  - name: a one-minute blip does not page
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{uri="/api/webauthn/login/verify",status="200"}'
+        values: '0+600x120'
+      - series: 'http_server_requests_seconds_count{uri="/api/webauthn/login/verify",status="503"}'
+        values: '0x60 600 600x59'
+    alert_rule_test:
+      - eval_time: 70m
+        alertname: PasskeyLoginAvailabilityFastBurn
+        exp_alerts: []
+
+  - name: 80% slow sign-ins burn the latency budget (5% budget x 14.4 = 72%)
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{uri="/api/webauthn/login/verify",status="200"}'
+        values: '0+600x120'
+      - series: 'http_server_requests_seconds_bucket{uri="/api/webauthn/login/verify",status="200",le="0.3"}'
+        values: '0+120x120'
+    alert_rule_test:
+      - eval_time: 70m
+        alertname: PasskeyLoginLatencyFastBurn
+        exp_alerts:
+          - exp_labels:
+              severity: page
+              slo: login-latency
+            exp_annotations:
+              summary: "Sign-in latency error budget burning 14.4x too fast"
+              description: "Slow sign-ins over the last 1h: 80% (budget 0.05)."
+              runbook: docs/slo.md#runbook
