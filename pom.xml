@@ -5,7 +5,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.2.0</version>
+        <version>4.2.1</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>com.passkeylogin</groupId>
@@ -15,9 +15,9 @@
     <properties>
         <java.version>25</java.version>
         <yubico-webauthn.version>2.10.1</yubico-webauthn.version>
-        <shedlock.version>7.12.0</shedlock.version>
+        <shedlock.version>7.13.0</shedlock.version>
         <bucket4j.version>8.23.0</bucket4j.version>
-        <cloud-sql-socket-factory.version>1.31.2</cloud-sql-socket-factory.version>
+        <cloud-sql-socket-factory.version>1.31.3</cloud-sql-socket-factory.version>
     </properties>
     <dependencies>
         <dependency>
